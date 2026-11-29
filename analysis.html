@@ -166,6 +166,77 @@
             font-size: 22px;
         }
 
+        .graphs-toggle-row {
+            padding: 80px 24px 0;
+        }
+
+        .graphs-panel {
+            margin: 20px 24px 0;
+            padding: 20px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .graphs-panel h2,
+        .graphs-panel h3 {
+            margin: 0 0 12px;
+            color: var(--accent);
+        }
+
+        .graphs-panel .graph-examples-title {
+            margin-top: 24px;
+        }
+
+        .graphs-panel p {
+            margin: 0 0 16px;
+            line-height: 1.5;
+        }
+
+        .graph-placeholder {
+            display: grid;
+            min-height: 180px;
+            place-items: center;
+            padding: 20px;
+            border: 1px dashed #aeb6bf;
+            border-radius: 6px;
+            color: #59616b;
+            text-align: center;
+        }
+
+        .graph-examples {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .graph-examples figure {
+            min-width: 0;
+            margin: 0;
+        }
+
+        .graph-examples figcaption {
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .graph-examples .graph-placeholder {
+            min-height: 140px;
+        }
+
+        .graph-examples .graph-placeholder img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+        .table-container {
+            padding-top: 24px;
+        }
+
         th {
             background: var(--panel);
             font-weight: 600;
@@ -237,7 +308,20 @@
             }
 
             .table-container {
-                padding: 75px 12px 20px;
+                padding: 24px 12px 20px;
+            }
+
+            .graphs-toggle-row {
+                padding: 75px 12px 0;
+            }
+
+            .graphs-panel {
+                margin: 16px 12px 0;
+                padding: 16px;
+            }
+
+            .graph-examples {
+                grid-template-columns: 1fr;
             }
 
             th, td {
@@ -252,6 +336,43 @@
     <button class="back-button" onclick="window.location.href='index.html'">
         Back
     </button>
+
+    <div class="graphs-toggle-row">
+        <button
+            class="button button-primary"
+            id="toggle-graphs"
+            type="button"
+            aria-controls="graphs-panel"
+            aria-expanded="false">
+            Show graphs
+        </button>
+    </div>
+
+    <section class="graphs-panel" id="graphs-panel" aria-labelledby="graphs-title" hidden>
+        <h2 id="graphs-title">Required analysis figures</h2>
+        <p>
+            Add the ranked average log2 error graph here, with bootstrapped 95% confidence intervals.
+        </p>
+        <div class="graph-placeholder" id="error-chart">
+            Results graph will appear here.
+        </div>
+
+        <h3 class="graph-examples-title">Examples from the experiment</h3>
+        <div class="graph-examples">
+            <figure>
+                <figcaption>Dot chart</figcaption>
+                <div class="graph-placeholder" id="dot-chart-example"><img src="img/dots.png"></div>
+            </figure>
+            <figure>
+                <figcaption>Stacked-Bar chart</figcaption>
+                <div class="graph-placeholder" id="bar-chart-example"><img src="img/bar.png"></div>
+            </figure>
+            <figure>
+                <figcaption>Square chart</figcaption>
+                <div class="graph-placeholder" id="square-chart-example"><img src="img/squares.png"></div>
+            </figure>
+        </div>
+    </section>
 
     <div class="table-container">
         <h2 class="table-title">All Responses</h2>
@@ -273,6 +394,16 @@
     <script type="module">
         import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
         import { getResponses } from './supabase.js';
+
+        const graphsPanel = document.getElementById("graphs-panel");
+        const graphsToggle = document.getElementById("toggle-graphs");
+
+        graphsToggle.addEventListener("click", () => {
+            const isExpanded = graphsToggle.getAttribute("aria-expanded") === "true";
+            graphsPanel.hidden = isExpanded;
+            graphsToggle.setAttribute("aria-expanded", String(!isExpanded));
+            graphsToggle.textContent = isExpanded ? "Show graphs" : "Hide graphs";
+        });
 
         async function getResponsesWithLogErrors() {
             const responses = await getResponses();
