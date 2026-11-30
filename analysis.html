@@ -204,6 +204,16 @@
             text-align: center;
         }
 
+        #error-chart {
+            min-height: 420px;
+        }
+
+        #error-chart svg {
+            display: block;
+            width: 100%;
+            max-height: 420px;
+        }
+
         .graph-examples {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -351,10 +361,10 @@
     <section class="graphs-panel" id="graphs-panel" aria-labelledby="graphs-title" hidden>
         <h2 id="graphs-title">Required analysis figures</h2>
         <p>
-            Add the ranked average log2 error graph here, with bootstrapped 95% confidence intervals.
+            Ranked average log2 error by visualization, with bootstrapped 95% confidence intervals.
         </p>
         <div class="graph-placeholder" id="error-chart">
-            Results graph will appear here.
+            Loading results graph...
         </div>
 
         <h3 class="graph-examples-title">Examples from the experiment</h3>
@@ -373,6 +383,18 @@
             </figure>
         </div>
     </section>
+
+    <script>
+        const graphsPanel = document.getElementById("graphs-panel");
+        const graphsToggle = document.getElementById("toggle-graphs");
+
+        graphsToggle.addEventListener("click", () => {
+            const isExpanded = graphsToggle.getAttribute("aria-expanded") === "true";
+            graphsPanel.hidden = isExpanded;
+            graphsToggle.setAttribute("aria-expanded", String(!isExpanded));
+            graphsToggle.textContent = isExpanded ? "Show graphs" : "Hide graphs";
+        });
+    </script>
 
     <div class="table-container">
         <h2 class="table-title">All Responses</h2>
@@ -393,20 +415,155 @@
 
     <script type="module">
         import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
-        import { getResponses } from './supabase.js';
 
-        const graphsPanel = document.getElementById("graphs-panel");
-        const graphsToggle = document.getElementById("toggle-graphs");
+        function renderLog2ErrorChart(responses) {
+            const chartHost = d3.select("#error-chart");
+            chartHost.selectAll("*").remove();
+            chartHost.attr("title", "Ranked average log2 error with bootstrapped 95% confidence intervals");
 
-        graphsToggle.addEventListener("click", () => {
-            const isExpanded = graphsToggle.getAttribute("aria-expanded") === "true";
-            graphsPanel.hidden = isExpanded;
-            graphsToggle.setAttribute("aria-expanded", String(!isExpanded));
-            graphsToggle.textContent = isExpanded ? "Show graphs" : "Hide graphs";
-        });
+            if (!responses.length) {
+                chartHost.text("No responses are available yet.");
+                return;
+            }
+
+            const labelNames = {
+                dot: "Dot chart",
+                bar: "Bar chart",
+                square: "Square chart"
+            };
+
+            const valuesByType = d3.rollups(
+                responses,
+                rows => rows.map(row => row.logError),
+                row => row.vis
+            ).map(([vis, values]) => ({
+                vis,
+                label: labelNames[vis] || vis,
+                values,
+                mean: d3.mean(values)
+            })).sort((a, b) => d3.ascending(a.mean, b.mean));
+
+            const bootstrapCount = 2000;
+            valuesByType.forEach(group => {
+                const bootstrapMeans = [];
+                for (let i = 0; i < bootstrapCount; i++) {
+                    let total = 0;
+                    for (let j = 0; j < group.values.length; j++) {
+                        total += group.values[Math.floor(Math.random() * group.values.length)];
+                    }
+                    bootstrapMeans.push(total / group.values.length);
+                }
+                bootstrapMeans.sort(d3.ascending);
+                group.low = bootstrapMeans[Math.floor(bootstrapMeans.length * 0.025)];
+                group.high = bootstrapMeans[Math.floor(bootstrapMeans.length * 0.975)];
+            });
+
+            const width = 900;
+            const height = 420;
+            const margin = { top: 30, right: 30, bottom: 75, left: 70 };
+
+            const svg = chartHost
+                .append("svg")
+                .attr("viewBox", `0 0 ${width} ${height}`)
+                .attr("role", "img")
+                .attr("aria-label", "Ranked average log2 error graph");
+
+            const x = d3.scaleBand()
+                .domain(valuesByType.map(group => group.label))
+                .range([margin.left, width - margin.right])
+                .padding(0.35);
+
+            const allValues = valuesByType.flatMap(group => [group.low, group.high, group.mean]);
+            const yExtent = d3.extent(allValues);
+            const yPadding = Math.max((yExtent[1] - yExtent[0]) * 0.12, 0.25);
+            const y = d3.scaleLinear()
+                .domain([yExtent[0] - yPadding, yExtent[1] + yPadding])
+                .nice()
+                .range([height - margin.bottom, margin.top]);
+
+            const yAxis = d3.axisLeft(y).ticks(8);
+            svg.append("g")
+                .attr("transform", `translate(${margin.left},0)`)
+                .call(yAxis)
+                .call(g => g.select(".domain").remove())
+                .call(g => g.selectAll(".tick line").attr("stroke", "#d7dce2"))
+                .call(g => g.selectAll(".tick text").attr("fill", "#59616b"));
+
+            svg.append("g")
+                .attr("transform", `translate(0,${height - margin.bottom})`)
+                .call(d3.axisBottom(x).tickSize(0))
+                .call(g => g.select(".domain").remove())
+                .call(g => g.selectAll(".tick text")
+                    .attr("fill", "#252a32")
+                    .attr("font-size", "14px"));
+
+            svg.append("text")
+                .attr("x", margin.left)
+                .attr("y", 16)
+                .attr("fill", "#252a32")
+                .attr("font-weight", "600")
+                .text("Average log2 error (lower is better)");
+
+            svg.append("g")
+                .selectAll("line")
+                .data(valuesByType)
+                .join("line")
+                .attr("x1", group => x(group.label) + x.bandwidth() / 2)
+                .attr("x2", group => x(group.label) + x.bandwidth() / 2)
+                .attr("y1", group => y(group.low))
+                .attr("y2", group => y(group.high))
+                .attr("stroke", "#433c78")
+                .attr("stroke-width", 3);
+
+            svg.append("g")
+                .selectAll("line")
+                .data(valuesByType)
+                .join("line")
+                .attr("x1", group => x(group.label) + x.bandwidth() / 2 - 8)
+                .attr("x2", group => x(group.label) + x.bandwidth() / 2 + 8)
+                .attr("y1", group => y(group.low))
+                .attr("y2", group => y(group.low))
+                .attr("stroke", "#433c78")
+                .attr("stroke-width", 2);
+
+            svg.append("g")
+                .selectAll("line")
+                .data(valuesByType)
+                .join("line")
+                .attr("x1", group => x(group.label) + x.bandwidth() / 2 - 8)
+                .attr("x2", group => x(group.label) + x.bandwidth() / 2 + 8)
+                .attr("y1", group => y(group.high))
+                .attr("y2", group => y(group.high))
+                .attr("stroke", "#433c78")
+                .attr("stroke-width", 2);
+
+            svg.append("g")
+                .selectAll("circle")
+                .data(valuesByType)
+                .join("circle")
+                .attr("cx", group => x(group.label) + x.bandwidth() / 2)
+                .attr("cy", group => y(group.mean))
+                .attr("r", 7)
+                .attr("fill", "#433c78")
+                .attr("stroke", "#fff")
+                .attr("stroke-width", 2)
+                .append("title")
+                .text(group =>
+                    `${group.label}: mean ${group.mean.toFixed(2)}, 95% CI ${group.low.toFixed(2)} to ${group.high.toFixed(2)}`
+                );
+        }
 
         async function getResponsesWithLogErrors() {
-            const responses = await getResponses();
+            let responses;
+            try {
+                const { getResponses } = await import("./supabase.js");
+                responses = await getResponses();
+            } catch (error) {
+                console.error("Could not load graph response data:", error);
+                d3.select("#error-chart")
+                    .text(`Could not load response data: ${error.message}`);
+                return;
+            }
 
             responses.forEach(response => {
                 // Calculate log error
@@ -496,6 +653,7 @@
             }
 
             renderTable();
+            renderLog2ErrorChart(responses);
         }
 
         getResponsesWithLogErrors();
