@@ -363,9 +363,7 @@
         <p>
             Ranked average log2 error by visualization, with bootstrapped 95% confidence intervals.
         </p>
-        <div class="graph-placeholder" id="error-chart">
-            Loading results graph...
-        </div>
+        <div class="graph-placeholder" id="error-chart"></div>
 
         <h3 class="graph-examples-title">Examples from the experiment</h3>
         <div class="graph-examples">
@@ -570,6 +568,9 @@
                 response.logError = Math.log2(
                     Math.abs(response.reportedPercent - response.truePercent) + (1 / 8)
                 );
+                if (response.logError === -3) {
+                    response.logError = 0;
+                }
             });
 
             const columns = [
