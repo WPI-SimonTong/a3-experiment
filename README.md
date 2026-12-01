@@ -56,4 +56,4 @@ To compare our results to the original Cleveland-McGill results, we will use the
 
 - https://supabase.com/docs/reference/javascript/initializing
 
-AI Use: Used AI for help with CSS/design syntax help and Supabase setup
+AI Use: Used AI for help with CSS/design syntax and Supabase setup
