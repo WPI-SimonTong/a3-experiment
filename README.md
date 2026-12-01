@@ -27,6 +27,10 @@ To compare our results to the original Cleveland-McGill results, we will use the
 
 ### Comparison & Analysis
 
+The chart that people were able to read most accurately was the dot chart which simply compared distance across the X-axis. People performed similarly on the stacked bar and square area charts, which was surprising since the original Cleveland-McGill results show people generally performing worse on area-based graphs than length-based graphs.
+
+Based on observations of some trials, it appeared that some users misinterpreted the stacked bar chart as each bar being additive to the values above it, rather than each section being its own individual as intended. This occurred even after adding the examples/tutorial at the start. This shows how users may misinterpret graphs by not reading instructions or keys, something to keep in mind when creating graphs based on real data.
+
 ## Technical achievements
 
 - Used D3.js to create SVG charts from randomized five-value datasets. Each session shuffles a balanced schedule of 60 trials (20 per visualization), selects two values to mark, and applies spacing checks to keep the marks distinguishable.
