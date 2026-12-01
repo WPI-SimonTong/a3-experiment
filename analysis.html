@@ -204,11 +204,13 @@
             text-align: center;
         }
 
-        #error-chart {
+        #error-chart,
+        #raw-error-chart {
             min-height: 420px;
         }
 
-        #error-chart svg {
+        #error-chart svg,
+        #raw-error-chart svg {
             display: block;
             width: 100%;
             max-height: 420px;
@@ -365,6 +367,12 @@
         </p>
         <div class="graph-placeholder" id="error-chart"></div>
 
+        <h3 class="graph-examples-title">Exact matches retain -3</h3>
+        <p>
+            This alternative graph keeps exact-match log2 errors at -3 when calculating the means and confidence intervals. The response table continues to show exact-match errors as 0.
+        </p>
+        <div class="graph-placeholder" id="raw-error-chart"></div>
+
         <h3 class="graph-examples-title">Examples from the experiment</h3>
         <div class="graph-examples">
             <figure>
@@ -414,10 +422,10 @@
     <script type="module">
         import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 
-        function renderLog2ErrorChart(responses) {
-            const chartHost = d3.select("#error-chart");
+        function renderLog2ErrorChart(responses, chartSelector, valueKey, chartTitle) {
+            const chartHost = d3.select(chartSelector);
             chartHost.selectAll("*").remove();
-            chartHost.attr("title", "Ranked average log2 error with bootstrapped 95% confidence intervals");
+            chartHost.attr("title", chartTitle);
 
             if (!responses.length) {
                 chartHost.text("No responses are available yet.");
@@ -432,7 +440,7 @@
 
             const valuesByType = d3.rollups(
                 responses,
-                rows => rows.map(row => row.logError),
+                rows => rows.map(row => row[valueKey]),
                 row => row.vis
             ).map(([vis, values]) => ({
                 vis,
@@ -464,7 +472,7 @@
                 .append("svg")
                 .attr("viewBox", `0 0 ${width} ${height}`)
                 .attr("role", "img")
-                .attr("aria-label", "Ranked average log2 error graph");
+                .attr("aria-label", chartTitle);
 
             const x = d3.scaleBand()
                 .domain(valuesByType.map(group => group.label))
@@ -558,7 +566,7 @@
                 responses = await getResponses();
             } catch (error) {
                 console.error("Could not load graph response data:", error);
-                d3.select("#error-chart")
+                d3.selectAll("#error-chart, #raw-error-chart")
                     .text(`Could not load response data: ${error.message}`);
                 return;
             }
@@ -568,6 +576,7 @@
                 response.logError = Math.log2(
                     Math.abs(response.reportedPercent - response.truePercent) + (1 / 8)
                 );
+                response.rawLogError = response.logError;
                 if (response.logError === -3) {
                     response.logError = 0;
                 }
@@ -654,7 +663,18 @@
             }
 
             renderTable();
-            renderLog2ErrorChart(responses);
+            renderLog2ErrorChart(
+                responses,
+                "#error-chart",
+                "logError",
+                "Ranked average log2 error with exact matches set to 0 and bootstrapped 95% confidence intervals"
+            );
+            renderLog2ErrorChart(
+                responses,
+                "#raw-error-chart",
+                "rawLogError",
+                "Ranked average log2 error with exact matches kept at -3 and bootstrapped 95% confidence intervals"
+            );
         }
 
         getResponsesWithLogErrors();
