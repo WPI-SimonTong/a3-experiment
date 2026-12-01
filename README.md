@@ -30,21 +30,20 @@ To compare our results to the original Cleveland-McGill results, we will use the
 ## Technical achievements
 
 - Used D3.js to create SVG charts from randomized five-value datasets. Each session shuffles a balanced schedule of 60 trials (20 per visualization), selects two values to mark, and applies spacing checks to keep the marks distinguishable.
-- Integrated Supabase for response storage and retrieval. On completion or early submission, each response is saved with a participant ID, trial number, visualization, true percentage, and reported percentage. The database schema adds a participant/trial composite key and a creation timestamp; retrieval is ordered by participant and trial.
-- Calculated Cleveland-McGill log2Error using the absolute difference in percentage points and the `1/8` offset; exact-match scores of -3 are changed to 0, included a graph with the -3 scores unchanged as well.
-- Built an analysis view that groups responses by visualization, ranks their mean log2Error from lower (better) to higher, and plots 95% bootstrap confidence intervals using 2,000 resamples of trial responses. Hovering over a point reveals its mean and interval; the response table can be sorted by each column.
-- Added empty-data and database-load error messages to the analysis view, and validation that rejects missing or out-of-range answers. The Supabase schema checks for duplicate participant/trial rows.
+- Integrated Supabase to store and retrieve responses from a cloud-based Postgres database. Each response is saved with a participant ID, trial number, visualization, true percentage reported percentage, and timestamp.
+- Built an analysis page that updates in real time with additional responses. Responses are grouped by visualization, ranked by their mean log2Error from lower (better) to higher, and plotted with 95% bootstrap confidence intervals using 2,000 resamples of trial responses. Hovering over a point reveals its mean and interval. The response table can be sorted by each column, including 2-column sorting when the second column selected is the graph type.
+- Added empty-data and database-load error messages to the analysis view, and validation that rejects missing or out-of-range answers.
 - Configured GitHub Actions to deploy the site to GitHub Pages on pushes to `main`, supplying the Supabase configuration from repository secrets at deployment time.
 
 ## Design achievements
 
-- Compared three encodings—dot position, stacked-bar segment height, and square area—using the same estimate-the-smaller-as-a-percentage-of-the-larger task. High-contrast marks emphasize the data rather than decoration.
-- Added a pre-test tutorial with example images, explanations, and a 1-of-3 progress indicator. The test can begin after participants advance through the examples.
-- Added a trial counter, required percentage answers, and a confirmation before early submission. Participants cannot return to previous trials.
-- At the end, the participant summary reports the average signed difference from the true percentage for each visualization, indicating whether answers tended to be higher or lower. This is directional feedback, not average absolute error; positive and negative errors can cancel.
-- Designed responsive layouts for narrow screens, labeled the experiment controls and regions, and added accessible expanded/collapsed state to the results-graph toggle.
+- For all three graph types (dot position, stacked-bar, and square area), used consistent language to ask the question, and used graphs with minimal color or other fancy designs to reduce the number of variables affecting how the users perceived the graph.
+- Added a pre-test tutorial with example images and explanations for how to read each of the 3 graph types.
+- Added a trial counter, required percentage answers between 1 and 100, and allowed for early submission so that users were encouraged to submit data early rather than spamming in junk data or discarding all their previously entered answers if they did not have time to finish the test.
+- At the end, the participant summary reports the average signed difference from the true percentage for each visualization, indicating whether the user's answers tended to be higher or lower. While not a deep technical analysis, it allowed people taking the test to feel like they got something out of it; many people that took the test enjoyed seeing how close their guesses were overall to the exact numbers.
+- Designed the test layout to display well on both desktop and mobile devices to make it easier to get answers from people regardless of their platform.
 - Kept the results graph hidden until requested and made the response table sortable to help visitors browse the results.
-- Consistent color theme and styling was implemented. #433c78 was our accent color, and the rest were neutrals.
+- Consistent color theme and styling across pages
 
 ## Resources
 - https://dl.acm.org/doi/10.1145/1753326.1753357
@@ -53,4 +52,8 @@ To compare our results to the original Cleveland-McGill results, we will use the
 
 - https://d3-graph-gallery.com/graph/line_confidence_interval.html
 - https://d3-graph-gallery.com/scatter.html
+- https://d3js.org/d3-hierarchy/pack
 
+- https://supabase.com/docs/reference/javascript/initializing
+
+AI Use: Used AI for help with CSS/design syntax help and Supabase setup
