@@ -4,6 +4,8 @@
 
 [Open the experiment](https://wpi-simontong.github.io/a3-experiment/) or [view its results](https://wpi-simontong.github.io/a3-experiment/analysis.html).
 
+[Full dataset as CSV](https://wpi0-my.sharepoint.com/:x:/g/personal/jakreis_wpi_edu/IQCGKLh0ZoFoSZjG_qx9T5UcAfDBUp59_VHZDfPgn0gMHqM?e=PJjD7q)
+
 This experiment asks participants to estimate what percentage the smaller of two marked values is of the larger. It compares three visual encodings: dot position, stacked-bar height, and square area. Each randomized session contains 60 trials: 20 per visualization.
 
 ![Screenshot of a dot-plot estimation trial](img/experiment-dots-screenshot.png)
